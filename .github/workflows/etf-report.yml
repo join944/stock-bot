@@ -1,13 +1,26 @@
-
 name: ETF Morning Report
 
 on:
   schedule:
+    # 미국장 마감 리포트: 06:15 KST (미국 동부 16:15 EST / 17:15 EDT)
     - cron: '15 21 * * 1-5'
+    # 한국장 개장 시세: 09:07 KST
+    - cron: '7 0 * * 1-5'
+    # 한국장 마감 시세: 15:37 KST
+    - cron: '37 6 * * 1-5'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: '실행할 리포트 (us = 미국장 마감, kr = 한국장 시세)'
+        required: true
+        default: 'us'
+        type: choice
+        options:
+          - us
+          - kr
 
 concurrency:
-  group: etf-report
+  group: etf-report-${{ github.event.schedule || inputs.mode }}
   cancel-in-progress: false
 
 jobs:
@@ -32,4 +45,14 @@ jobs:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
-        run: python main.py
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          if [ -n "$INPUT_MODE" ]; then
+            export REPORT_MODE="$INPUT_MODE"
+          elif [ "$SCHEDULE" = "15 21 * * 1-5" ]; then
+            export REPORT_MODE=us
+          else
+            export REPORT_MODE=kr
+          fi
+          python main.py
