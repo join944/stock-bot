@@ -2,12 +2,16 @@ name: ETF Morning Report
 
 on:
   schedule:
-    # 미국장 마감 리포트: 06:15 KST (미국 동부 16:15 EST / 17:15 EDT)
-    - cron: '15 21 * * 1-5'
-    # 한국장 개장 시세: 09:07 KST
-    - cron: '7 0 * * 1-5'
-    # 한국장 마감 시세: 15:37 KST
-    - cron: '37 6 * * 1-5'
+    # 모든 시간은 서울(KST) 기준
+    # 미국장 마감 리포트: 06:15 (평일 장 마감 다음 날 아침 = 화~토)
+    - cron: '15 6 * * 2-6'
+      timezone: 'Asia/Seoul'
+    # 한국장 개장 시세: 09:07
+    - cron: '7 9 * * 1-5'
+      timezone: 'Asia/Seoul'
+    # 한국장 마감 시세: 15:37
+    - cron: '37 15 * * 1-5'
+      timezone: 'Asia/Seoul'
   workflow_dispatch:
     inputs:
       mode:
@@ -50,9 +54,15 @@ jobs:
         run: |
           if [ -n "$INPUT_MODE" ]; then
             export REPORT_MODE="$INPUT_MODE"
-          elif [ "$SCHEDULE" = "15 21 * * 1-5" ]; then
+          elif [ "$SCHEDULE" = "15 6 * * 2-6" ]; then
+            export REPORT_MODE=us
+          elif [ "$SCHEDULE" = "7 9 * * 1-5" ] || [ "$SCHEDULE" = "37 15 * * 1-5" ]; then
+            export REPORT_MODE=kr
+          elif [ "$(TZ=Asia/Seoul date +%H)" -lt 9 ]; then
+            # 예약 문자열을 못 읽은 경우: 서울 시간 09시 전이면 미국장 리포트
             export REPORT_MODE=us
           else
             export REPORT_MODE=kr
           fi
+          echo "schedule='$SCHEDULE' -> REPORT_MODE=$REPORT_MODE"
           python main.py
