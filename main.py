@@ -264,7 +264,7 @@ def get_translated_news():
 def create_us_message(stock_info, news):
 
     message = (
-        "📊 미국 증시 마감 리포트\n"
+        f"📊 미국 증시 마감 리포트 ({datetime.now(KST):%m/%d %H:%M} 서울)\n"
         "━━━━━━━━━━━━━━\n\n"
         "🇺🇸 QQQM 종가\n"
         f"${stock_info['qqqm_close']:,.2f} "
@@ -313,7 +313,7 @@ def create_kr_message():
         title = "🇰🇷 한국장 마감 시세"
 
     message = (
-        f"{title} ({now:%m/%d %H:%M})\n"
+        f"{title} ({now:%m/%d %H:%M} 서울)\n"
         "━━━━━━━━━━━━━━\n"
     )
 
